@@ -1,0 +1,34 @@
+#! /usr/bin/sh
+
+# Settings from /etc/sysconfig/filename are available as environment vars
+# with the name 'SYS__FILENAME__KEY' (filename converted to upper case).
+#
+# Not all files are parsed, current list is:
+#   bootloader, language
+#
+
+# usage: get-default
+#
+# Read the default boot entry.
+#
+# The entry is written into the file passed via 'PBL_RESULT' environment var.
+# Nothing is returned if no default is set.
+
+# include common functions
+. "$PBL_INCLUDE/library"
+
+lib_get_efi_mount_dir
+lib_get_efi_distro_dir
+
+# the EFI variable comes first, then grubenv, then bootctl
+entry=$(lib_efi_var_get LoaderEntryDefault)
+
+if [ -z "$entry" ] ; then
+  entry=$(lib_grubenv_get "$efi_mount_dir/EFI/$efi_distro_dir/grubenv" default)
+fi
+
+if [ -n "$entry" ] ; then
+  echo "$entry" >> "$PBL_RESULT"
+fi
+
+exit 0
