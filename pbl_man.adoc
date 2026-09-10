@@ -52,6 +52,12 @@ Print the default boot entry.
 Print the boot menu timeout, in seconds. A hidden menu is 0, and a menu that
 waits forever is -1. Nothing is printed if no timeout is set.
 
+*--needs-update*::
+Compare the boot loader in the EFI System Partition with the one in the system.
+Print *update* if the system one is newer, *newer* if the installed one is
+newer, or *current* if they are the same. A shim change counts too, as shim is
+installed with the boot loader. Nothing is printed if they cannot be compared.
+
 *--add-option* _OPTION_::
 Add _OPTION_ to default boot options.
 

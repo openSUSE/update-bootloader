@@ -1,5 +1,15 @@
 #! /bin/sh
 
+# the test chroot cannot set a modification time, so read FILE.mtime
+if [ "$1" = "-r" ] ; then
+  if [ -f "$2.mtime" ] ; then
+    cat "$2.mtime"
+  else
+    echo "200001010000"
+  fi
+  exit 0
+fi
+
 if [ "$1" = "+%F %T" ] ; then
   echo "2023-11-01 23:59:58"
   exit 0

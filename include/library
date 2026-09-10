@@ -116,6 +116,24 @@ lib_normalize_timeout ()
 
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_compare_versions DEPLOYED AVAILABLE
+#
+# Print "update" if AVAILABLE is newer, "newer" if DEPLOYED is newer,
+# or "current" if they are the same.
+#
+lib_compare_versions ()
+{
+  systemd-analyze compare-versions "$1" "$2" > /dev/null 2>&1
+
+  case $? in
+    0) echo current ;;
+    11) echo newer ;;
+    12) echo update ;;
+  esac
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # lib_get_cmdline_grub
 #
 # Set $cmdline to default grub cmdline.
@@ -362,6 +380,47 @@ lib_get_efi_distro_dir ()
     efi_distro_dir=systemd
   else
     efi_distro_dir=$(. /etc/os-release 2>/dev/null && echo "$NAME $VERSION" | tr "[:upper:]" "[:lower:]" | cut -d ' ' -f 1)
+  fi
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_shim_version FILE
+#
+# Print the version of the shim binary FILE.
+#
+# The version is the same for every build, so the modification time is added.
+# FAT keeps it to two seconds, so it stops at the minutes.
+#
+lib_shim_version ()
+{
+  [ -e "$1" ] || return 0
+
+  shim_version=$(tr -c '[:print:]' '\n' < "$1" |
+    sed -n '/^\$Version: .* \$$/{s/^\$Version: \(.*\) \$$/\1/p;q;}')
+
+  [ -n "$shim_version" ] || return 0
+
+  echo "$shim_version-$(date -r "$1" +%Y%m%d%H%M)"
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_shim_status EFI_DIR
+#
+# Compare the shim in EFI_DIR with the system one, as lib_compare_versions.
+#
+# A missing shim on either side is "current".
+#
+lib_shim_status ()
+{
+  deployed_shim=$(lib_shim_version "$1/shim.efi")
+  available_shim=$(lib_shim_version "/usr/share/efi/$(uname -m)/shim.efi")
+
+  if [ -z "$deployed_shim" ] || [ -z "$available_shim" ] ; then
+    echo current
+  else
+    lib_compare_versions "$deployed_shim" "$available_shim"
   fi
 }
 
