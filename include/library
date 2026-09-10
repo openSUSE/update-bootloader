@@ -426,6 +426,47 @@ lib_shim_status ()
 
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_update_status EFI_DIR DEPLOYED AVAILABLE
+#
+# Compare the boot loader in EFI_DIR with the system one, as
+# lib_compare_versions. DEPLOYED and AVAILABLE are the loader versions.
+#
+# shim is installed with the boot loader, so a shim change counts too.
+#
+lib_update_status ()
+{
+  loader_status=$(lib_compare_versions "$2" "$3")
+  shim_status=$(lib_shim_status "$1")
+
+  if [ "$loader_status" = update ] || [ "$shim_status" = update ] ; then
+    echo update
+  elif [ "$loader_status" = newer ] || [ "$shim_status" = newer ] ; then
+    echo newer
+  else
+    echo "$loader_status"
+  fi
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_first_existing FILE...
+#
+# Print the first FILE that exists.
+#
+lib_first_existing ()
+{
+  for tmp_file in "$@" ; do
+    if [ -e "$tmp_file" ] ; then
+      echo "$tmp_file"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # lib_get_efi_boot_order
 #
 # Set $efi_boot_order to the current BootOrder as reported by efibootmgr.
