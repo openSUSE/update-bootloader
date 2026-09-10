@@ -1,2 +1,11 @@
 changelog
 VERSION
+
+# test output, removed by "make clean"; the .ref files are tracked
+tests/*/*.bash
+tests/*/*.dash
+tests/*/*.ksh
+tests/*/*.busybox
+tests/testresults*.diff
+tests/root
+tests/real_root
