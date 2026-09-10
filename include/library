@@ -98,6 +98,22 @@ lib_efi_var_get ()
 
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_normalize_timeout VALUE
+#
+# Print VALUE in seconds: 0 for a hidden menu, -1 to wait forever.
+#
+lib_normalize_timeout ()
+{
+  case "$1" in
+    menu-disabled | menu-hidden) echo 0 ;;
+    menu-force | 4294967295) echo -1 ;;
+    "") ;;
+    *) echo "$1" ;;
+  esac
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # lib_get_cmdline_grub
 #
 # Set $cmdline to default grub cmdline.
