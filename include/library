@@ -84,10 +84,12 @@ lib_grubenv_get ()
 #
 # Print the Boot Loader Interface EFI variable NAME.
 #
-# Nothing is printed if the variable does not exist.
+# With UPDATE_NVRAM="no" nothing updates the variables, so they are not read.
 #
 lib_efi_var_get ()
 {
+  [ "$SYS__BOOTLOADER__UPDATE_NVRAM" != "no" ] || return 0
+
   efi_var="/sys/firmware/efi/efivars/$1-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
 
   [ -r "$efi_var" ] || return 0
