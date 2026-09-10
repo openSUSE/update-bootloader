@@ -332,9 +332,15 @@ lib_get_option ()
 #
 # Set $efi_mount_dir to mount point of EFI System Partition.
 #
+# bootctl honours SYSTEMD_ESP_PATH, so a caller can pass its ESP.
+#
 lib_get_efi_mount_dir ()
 {
-  efi_mount_dir="/boot/efi"
+  efi_mount_dir=$(bootctl --print-esp-path 2>/dev/null)
+
+  if [ -z "$efi_mount_dir" ] ; then
+    efi_mount_dir="/boot/efi"
+  fi
 }
 
 

@@ -1,0 +1,17 @@
+export PBL_INCLUDE=/usr/lib/bootloader/include
+. $PBL_INCLUDE/library
+
+# the ESP of bootctl
+lib_get_efi_mount_dir
+echo "bootctl=[$efi_mount_dir]"
+
+# a caller passes its ESP
+export SYSTEMD_ESP_PATH=/mnt/esp
+lib_get_efi_mount_dir
+echo "handed down=[$efi_mount_dir]"
+unset SYSTEMD_ESP_PATH
+
+# without bootctl, /boot/efi
+rm -f /usr/bin/bootctl
+lib_get_efi_mount_dir
+echo "no bootctl=[$efi_mount_dir]"
