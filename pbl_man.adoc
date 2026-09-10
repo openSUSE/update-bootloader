@@ -58,6 +58,10 @@ Print *update* if the system one is newer, *newer* if the installed one is
 newer, or *current* if they are the same. A shim change counts too, as shim is
 installed with the boot loader. Nothing is printed if they cannot be compared.
 
+*--get-loader-path*::
+Print the path of the boot loader binary in the EFI System Partition. Behind
+shim, it is the binary that shim starts. Nothing is printed if there is none.
+
 *--add-option* _OPTION_::
 Add _OPTION_ to default boot options.
 
