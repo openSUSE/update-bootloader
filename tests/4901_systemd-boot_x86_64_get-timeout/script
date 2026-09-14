@@ -20,3 +20,6 @@ run pbl --get-timeout
 
 sed -i -e "s/^timeout .*/timeout 4294967295/" /boot/efi/loader/loader.conf
 run pbl --get-timeout
+
+# the EFI variables come first, --no-nvram skips them
+run pbl --no-nvram --get-timeout
