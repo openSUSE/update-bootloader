@@ -385,6 +385,37 @@ lib_get_efi_distro_dir ()
 
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_detect_loader
+#
+# Print the boot loader installed in the ESP, or nothing.
+#
+lib_detect_loader ()
+{
+  lib_get_efi_mount_dir
+
+  # Behind shim, systemd-boot is installed as grub.efi
+  if lib_first_existing "$efi_mount_dir"/EFI/systemd/systemd-boot*.efi \
+                        "$efi_mount_dir/EFI/systemd/grub.efi" > /dev/null ; then
+    echo systemd-boot
+    return 0
+  fi
+
+  # Both GRUB2 flavours use the same names. Only grub2-efi has a grub.cfg
+  lib_get_efi_distro_dir
+
+  if lib_first_existing "$efi_mount_dir/EFI/$efi_distro_dir"/grub*.efi > /dev/null ; then
+    if [ -e /boot/grub2/grub.cfg ] ; then
+      echo grub2-efi
+    else
+      echo grub2-bls
+    fi
+  fi
+
+  return 0
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # lib_shim_version FILE
 #
 # Print the version of the shim binary FILE.

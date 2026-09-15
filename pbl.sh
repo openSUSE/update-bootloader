@@ -3,9 +3,10 @@
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # This is a (wrapper) script to update the bootloader config.
 #
-# It checks /etc/sysconfig/bootloader for the bootloader type.
+# It checks /etc/sysconfig/bootloader for the bootloader type. If it is
+# empty, it uses the boot loader installed in the ESP.
 #
-# If there's no bootloader configured, it does nothing.
+# If there's no bootloader configured or installed, it does nothing.
 #
 # If the directory /usr/lib/bootloader/$LOADER exists, runs the scripts from
 # that directory.
@@ -317,7 +318,13 @@ lang="$SYS__LANGUAGE__RC_LANG"
 
 set_log "$logfile"
 
-log_msg 1 "bootloader = $loader"
+# Not every installer sets LOADER_TYPE. "none" is not replaced.
+if [ -z "$loader" ] ; then
+  loader=$(lib_detect_loader)
+  detected=" (detected)"
+fi
+
+log_msg 1 "bootloader = $loader$detected"
 
 if [ -n "$lang" ] ; then
   log_msg 1 "locale = $lang"
