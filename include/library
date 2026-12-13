@@ -100,6 +100,19 @@ lib_efi_var_get ()
 
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_bootctl_default_entry
+#
+# Print the default entry of bootctl: the one booted when nothing is set.
+#
+lib_bootctl_default_entry ()
+{
+  [ -x /usr/bin/bootctl ] || return 0
+
+  bootctl status 2>/dev/null | sed -n -e '/^Default Boot Loader Entry:/,/^$/ s/^ *id: *//p'
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # lib_normalize_timeout VALUE
 #
 # Print VALUE in seconds: 0 for a hidden menu, -1 to wait forever.

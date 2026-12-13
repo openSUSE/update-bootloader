@@ -27,6 +27,10 @@ if [ -z "$entry" ] ; then
   entry=$(lib_grubenv_get "$efi_mount_dir/EFI/$efi_distro_dir/grubenv" default)
 fi
 
+if [ -z "$entry" ] ; then
+  entry=$(lib_bootctl_default_entry)
+fi
+
 if [ -n "$entry" ] ; then
   echo "$entry" >> "$PBL_RESULT"
 fi

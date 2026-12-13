@@ -3,3 +3,11 @@
 [✔] pbl --get-default
 opensuse-tumbleweed-6.9.9-1-default.conf
 [✔] pbl --get-default
+opensuse-tumbleweed-7.0.0-1-default.conf
+[✔] pbl --get-default
+efi-default.conf
+[✔] pbl --get-default
+efi-preferred.conf
+[✔] pbl --get-default
+bootctl-default.conf
+[✔] pbl --get-default

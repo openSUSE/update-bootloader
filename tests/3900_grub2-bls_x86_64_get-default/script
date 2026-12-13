@@ -10,3 +10,14 @@ run pbl --get-default
 
 echo "default=opensuse-tumbleweed-6.9.9-1-default.conf" >> /boot/efi/EFI/opensuse/grubenv
 run pbl --get-default
+
+# the EFI variable wins over grubenv
+mkdir -p /sys/firmware/efi/efivars
+printf '\007\000\000\000%s' efi-default.conf > /sys/firmware/efi/efivars/LoaderEntryDefault-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+run pbl --get-default
+
+# nothing set: the default of bootctl
+rm -r /sys/firmware/efi/efivars /boot/efi/EFI/opensuse/grubenv
+export TEST_BOOTCTL_DEFAULT=bootctl-default.conf
+run pbl --get-default
+unset TEST_BOOTCTL_DEFAULT

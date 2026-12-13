@@ -10,3 +10,20 @@ run pbl --get-default
 
 echo "default opensuse-tumbleweed-6.9.9-1-default.conf" >> /boot/efi/loader/loader.conf
 run pbl --get-default
+
+# a preferred entry wins over the default one
+echo "preferred opensuse-tumbleweed-7.0.0-1-default.conf" >> /boot/efi/loader/loader.conf
+run pbl --get-default
+
+# the EFI variables win over loader.conf, the preferred one first
+mkdir -p /sys/firmware/efi/efivars
+printf '\007\000\000\000%s' efi-default.conf > /sys/firmware/efi/efivars/LoaderEntryDefault-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+run pbl --get-default
+printf '\007\000\000\000%s' efi-preferred.conf > /sys/firmware/efi/efivars/LoaderEntryPreferred-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+run pbl --get-default
+
+# nothing set: the default of bootctl
+rm -r /sys/firmware/efi/efivars /boot/efi/loader/loader.conf
+export TEST_BOOTCTL_DEFAULT=bootctl-default.conf
+run pbl --get-default
+unset TEST_BOOTCTL_DEFAULT

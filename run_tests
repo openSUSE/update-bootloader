@@ -20,6 +20,7 @@ busybox_programs="\
   /usr/bin/cat\
   /usr/bin/chmod\
   /usr/bin/cut\
+  /usr/bin/dd\
   /usr/bin/dirname\
   /usr/bin/grep\
   /usr/bin/ln\

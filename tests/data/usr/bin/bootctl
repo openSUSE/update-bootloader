@@ -11,6 +11,11 @@ version=6.9.9-1
 # only parts we actually parse
 # double slash ('//') intentionally, as this was observed on a real system
 if [ "$1" = "status" ] ; then
+  if [ -n "$TEST_BOOTCTL_DEFAULT" ] ; then
+    echo "Default Boot Loader Entry:"
+    echo "           id: $TEST_BOOTCTL_DEFAULT"
+    echo
+  fi
   cat <<EOF
         linux: /boot/efi//$machine_id/$version-default/linux
        initrd: /boot/efi//$machine_id/$version-default/initrd-$version-default
