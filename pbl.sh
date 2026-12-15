@@ -3,9 +3,10 @@
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # This is a (wrapper) script to update the bootloader config.
 #
-# It checks /etc/sysconfig/bootloader for the bootloader type.
+# It checks /etc/sysconfig/bootloader for the bootloader type. If it is
+# empty, it uses the boot loader installed in the ESP.
 #
-# If there's no bootloader configured, it does nothing.
+# If there's no bootloader configured or installed, it does nothing.
 #
 # If the directory /usr/lib/bootloader/$LOADER exists, runs the scripts from
 # that directory.
@@ -44,7 +45,13 @@ Options:
     --show                      Print current boot loader.
     --loader BOOTLOADER         Set current boot loader to BOOTLOADER.
                                 Supported values: none, grub2, grub2-bls, grub2-efi, systemd-boot, u-boot.
+    --no-nvram                  Do not use the EFI variables, only the configuration files.
     --default ENTRY             Set default boot entry to ENTRY.
+    --get-default               Get default boot entry.
+    --get-timeout               Get boot menu timeout, in seconds.
+    --needs-update              Compare the installed boot loader with the one the system has.
+                                Prints "update", "current", or "newer".
+    --get-loader-path           Get the path of the boot loader binary in the ESP.
     --add-option OPTION         Add OPTION to default boot options.
     --del-option OPTION         Delete OPTION from default boot options.
     --get-option OPTION         Get OPTION from default boot options.
@@ -311,7 +318,13 @@ lang="$SYS__LANGUAGE__RC_LANG"
 
 set_log "$logfile"
 
-log_msg 1 "bootloader = $loader"
+# Not every installer sets LOADER_TYPE. "none" is not replaced.
+if [ -z "$loader" ] ; then
+  loader=$(lib_detect_loader)
+  detected=" (detected)"
+fi
+
+log_msg 1 "bootloader = $loader$detected"
 
 if [ -n "$lang" ] ; then
   log_msg 1 "locale = $lang"
@@ -359,6 +372,9 @@ while true ; do
   case $1 in
     --show ) echo "$loader" ; exit 0 ;;
     --loader ) check_args 1 "${@}" ; shift ; set_loader "$1" || exit ; shift ; continue ;;
+    --no-nvram) shift
+      SYS__BOOTLOADER__UPDATE_NVRAM=no ; export SYS__BOOTLOADER__UPDATE_NVRAM
+      continue ;;
     --log) check_args 1 "${@}" ; shift ; set_log "$1" ; shift ; continue ;;
     --version) echo "$VERSION" ; exit 0 ;;
     --help) bl_usage 0 ;;
@@ -377,6 +393,10 @@ while true ; do
     --install) shift ; run_script "install" || exit ; continue ;;
     --config) shift ; run_script "config" || exit ; continue ;;
     --default ) check_args 1 "${@}" ; shift ; run_script "default" "$1" || exit ; shift ; continue ;;
+    --get-default) shift ; run_script "get-default" || exit ; continue ;;
+    --get-timeout) shift ; run_script "get-timeout" || exit ; continue ;;
+    --needs-update) shift ; run_script "needs-update" || exit ; continue ;;
+    --get-loader-path) shift ; run_script "get-loader-path" || exit ; continue ;;
     --add-option ) check_args 1 "${@}" ; shift ; run_script "add-option" "$1" || exit ; shift ; continue ;;
     --del-option ) check_args 1 "${@}" ; shift ; run_script "del-option" "$1" || exit ; shift ; continue ;;
     --get-option ) check_args 1 "${@}" ; shift ; run_script "get-option" "$1" || exit ; shift ; continue ;;

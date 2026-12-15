@@ -1,0 +1,20 @@
+# LOADER_TYPE is empty, so pbl detects the loader
+
+# nothing installed, nothing done
+run pbl --show
+run pbl --config
+
+# systemd-boot behind shim
+mkdir -p /boot/efi/EFI/systemd
+echo "the boot loader" > /boot/efi/EFI/systemd/grub.efi
+run pbl --show
+
+rm -r /boot/efi/EFI/systemd
+
+# GRUB2 without a grub.cfg is grub2-bls
+mkdir -p /boot/efi/EFI/opensuse
+echo "the boot loader" > /boot/efi/EFI/opensuse/grub.efi
+run pbl --show
+
+echo "the config" > /boot/grub2/grub.cfg
+run pbl --show

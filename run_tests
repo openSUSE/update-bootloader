@@ -20,6 +20,7 @@ busybox_programs="\
   /usr/bin/cat\
   /usr/bin/chmod\
   /usr/bin/cut\
+  /usr/bin/dd\
   /usr/bin/dirname\
   /usr/bin/grep\
   /usr/bin/ln\
@@ -31,6 +32,9 @@ busybox_programs="\
   /usr/bin/sed\
   /usr/bin/sleep\
   /usr/bin/tr\
+"
+real_programs="\
+  /usr/bin/systemd-analyze\
 "
 dummy_programs="\
   /usr/bin/kernel-install\
@@ -48,10 +52,14 @@ dummy_programs="\
 #
 # - 'bootctl status' returns a sample status listing; other bootctl calls do nothing
 # - 'date "+%F %T"' returns the fixed date "2023-11-01 23:59:58"
+# - 'date -r FILE' returns the content of FILE.mtime, or a fixed date
 # - 'df --local --sync --output=source /foo' returns $TEST_DF_foo
 # - 'efibootmgr' returns sample output.
 # - 'fdisk -l -o 'Device,Type' /dev/sda returns a sample listing; other fdisk calls return an error
 # - 'uname -m' returns $TEST_ARCH
+#
+# programs listed in real_programs are copied from the host. Their output
+# depends only on their arguments.
 #
 # programs listed in dummy_programs are replaced by wrapper scripts that
 # return 0 or (if set) the value of the environment variable $TEST_<NAME>_EXIT
@@ -108,6 +116,10 @@ init_tests ()
 
   for p in $busybox_programs ; do
     mv "$test_root/$p" "$test_root/usr/bin/system"
+  done
+
+  for p in $real_programs ; do
+    cp --parents "$p" $(ldd "$p" | sed -e '/\//! d; s/^.*[ \t]\(\/[^ ]\+\) .*$/\1/') "$test_root"
   done
 
   for p in $dummy_programs ; do
@@ -189,7 +201,8 @@ get_testdata ()
   t="$1"
   root_dir="$2"
 
-  sed -E -e "s/ pbl-[0-9]+: / pbl-0: /" < "$root_dir/var/log/pbl.log" > "$test_dir/$t/pbl.log$suffix"
+  # drop the pid; the program name can be pbl or update-bootloader
+  sed -E -e "s/^([^ ]+ [^ ]+ <[0-9]+> )([a-z_-]+)-[0-9]+: /\1\2-0: /" < "$root_dir/var/log/pbl.log" > "$test_dir/$t/pbl.log$suffix"
   cp "$root_dir/etc/sysconfig/bootloader" "$test_dir/$t/bootloader$suffix"
 }
 

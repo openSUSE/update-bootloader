@@ -39,6 +39,114 @@ lib_set_config ()
 
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_loader_conf_get FILE KEY
+#
+# Print the value of KEY in loader.conf FILE.
+#
+lib_loader_conf_get ()
+{
+  [ -f "$1" ] || return 0
+
+  sed -n -e "/^$2 / { s/^$2 *// ; p ; q ; }" "$1"
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_loader_conf_set FILE KEY VALUE
+#
+# Set KEY to VALUE in loader.conf FILE. KEY and FILE are added if missing.
+#
+lib_loader_conf_set ()
+{
+  if [ -f "$1" ] && grep -q "^$2 " "$1" ; then
+    sed -i -e "s|^$2 .*|$2 $3|" "$1"
+  else
+    echo "$2 $3" >> "$1"
+  fi
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_grubenv_get FILE KEY
+#
+# Print the value of KEY in grubenv FILE.
+#
+lib_grubenv_get ()
+{
+  [ -f "$1" ] || return 0
+
+  sed -n -e "/^$2=/ { s/^$2=// ; p ; q ; }" "$1"
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_efi_var_get NAME
+#
+# Print the Boot Loader Interface EFI variable NAME.
+#
+# With UPDATE_NVRAM="no" nothing updates the variables, so they are not read.
+#
+lib_efi_var_get ()
+{
+  [ "$SYS__BOOTLOADER__UPDATE_NVRAM" != "no" ] || return 0
+
+  efi_var="/sys/firmware/efi/efivars/$1-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
+
+  [ -r "$efi_var" ] || return 0
+
+  # 4 bytes of attributes, then the value as UTF-16LE
+  dd "if=$efi_var" bs=2 skip=2 status=none | tr -d '\0'
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_bootctl_default_entry
+#
+# Print the default entry of bootctl: the one booted when nothing is set.
+#
+lib_bootctl_default_entry ()
+{
+  [ -x /usr/bin/bootctl ] || return 0
+
+  bootctl status 2>/dev/null | sed -n -e '/^Default Boot Loader Entry:/,/^$/ s/^ *id: *//p'
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_normalize_timeout VALUE
+#
+# Print VALUE in seconds: 0 for a hidden menu, -1 to wait forever.
+#
+lib_normalize_timeout ()
+{
+  case "$1" in
+    menu-disabled | menu-hidden) echo 0 ;;
+    menu-force | 4294967295) echo -1 ;;
+    "") ;;
+    *) echo "$1" ;;
+  esac
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_compare_versions DEPLOYED AVAILABLE
+#
+# Print "update" if AVAILABLE is newer, "newer" if DEPLOYED is newer,
+# or "current" if they are the same.
+#
+lib_compare_versions ()
+{
+  systemd-analyze compare-versions "$1" "$2" > /dev/null 2>&1
+
+  case $? in
+    0) echo current ;;
+    11) echo newer ;;
+    12) echo update ;;
+  esac
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # lib_get_cmdline_grub
 #
 # Set $cmdline to default grub cmdline.
@@ -257,9 +365,15 @@ lib_get_option ()
 #
 # Set $efi_mount_dir to mount point of EFI System Partition.
 #
+# bootctl honours SYSTEMD_ESP_PATH, so a caller can pass its ESP.
+#
 lib_get_efi_mount_dir ()
 {
-  efi_mount_dir="/boot/efi"
+  efi_mount_dir=$(bootctl --print-esp-path 2>/dev/null)
+
+  if [ -z "$efi_mount_dir" ] ; then
+    efi_mount_dir="/boot/efi"
+  fi
 }
 
 
@@ -280,6 +394,119 @@ lib_get_efi_distro_dir ()
   else
     efi_distro_dir=$(. /etc/os-release 2>/dev/null && echo "$NAME $VERSION" | tr "[:upper:]" "[:lower:]" | cut -d ' ' -f 1)
   fi
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_detect_loader
+#
+# Print the boot loader installed in the ESP, or nothing.
+#
+lib_detect_loader ()
+{
+  lib_get_efi_mount_dir
+
+  # Behind shim, systemd-boot is installed as grub.efi
+  if lib_first_existing "$efi_mount_dir"/EFI/systemd/systemd-boot*.efi \
+                        "$efi_mount_dir/EFI/systemd/grub.efi" > /dev/null ; then
+    echo systemd-boot
+    return 0
+  fi
+
+  # Both GRUB2 flavours use the same names. Only grub2-efi has a grub.cfg
+  lib_get_efi_distro_dir
+
+  if lib_first_existing "$efi_mount_dir/EFI/$efi_distro_dir"/grub*.efi > /dev/null ; then
+    if [ -e /boot/grub2/grub.cfg ] ; then
+      echo grub2-efi
+    else
+      echo grub2-bls
+    fi
+  fi
+
+  return 0
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_shim_version FILE
+#
+# Print the version of the shim binary FILE.
+#
+# The version is the same for every build, so the modification time is added.
+# FAT keeps it to two seconds, so it stops at the minutes.
+#
+lib_shim_version ()
+{
+  [ -e "$1" ] || return 0
+
+  shim_version=$(tr -c '[:print:]' '\n' < "$1" |
+    sed -n '/^\$Version: .* \$$/{s/^\$Version: \(.*\) \$$/\1/p;q;}')
+
+  [ -n "$shim_version" ] || return 0
+
+  echo "$shim_version-$(date -r "$1" +%Y%m%d%H%M)"
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_shim_status EFI_DIR
+#
+# Compare the shim in EFI_DIR with the system one, as lib_compare_versions.
+#
+# A missing shim on either side is "current".
+#
+lib_shim_status ()
+{
+  deployed_shim=$(lib_shim_version "$1/shim.efi")
+  available_shim=$(lib_shim_version "/usr/share/efi/$(uname -m)/shim.efi")
+
+  if [ -z "$deployed_shim" ] || [ -z "$available_shim" ] ; then
+    echo current
+  else
+    lib_compare_versions "$deployed_shim" "$available_shim"
+  fi
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_update_status EFI_DIR DEPLOYED AVAILABLE
+#
+# Compare the boot loader in EFI_DIR with the system one, as
+# lib_compare_versions. DEPLOYED and AVAILABLE are the loader versions.
+#
+# shim is installed with the boot loader, so a shim change counts too.
+#
+lib_update_status ()
+{
+  loader_status=$(lib_compare_versions "$2" "$3")
+  shim_status=$(lib_shim_status "$1")
+
+  if [ "$loader_status" = update ] || [ "$shim_status" = update ] ; then
+    echo update
+  elif [ "$loader_status" = newer ] || [ "$shim_status" = newer ] ; then
+    echo newer
+  else
+    echo "$loader_status"
+  fi
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# lib_first_existing FILE...
+#
+# Print the first FILE that exists.
+#
+lib_first_existing ()
+{
+  for tmp_file in "$@" ; do
+    if [ -e "$tmp_file" ] ; then
+      echo "$tmp_file"
+      return 0
+    fi
+  done
+
+  return 1
 }
 
 

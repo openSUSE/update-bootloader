@@ -1,0 +1,18 @@
+export TEST_ARCH=x86_64
+run pbl --loader grub2-bls
+
+# nothing installed
+run pbl --get-loader-path
+
+# removable media: EFI/BOOT/BOOT<arch>.EFI
+mkdir -p /boot/efi/EFI/BOOT
+echo "shim" > /boot/efi/EFI/BOOT/BOOTX64.EFI
+run pbl --get-loader-path
+
+mkdir -p /boot/efi/EFI/opensuse
+echo "the boot loader" > /boot/efi/EFI/opensuse/grubbls.efi
+run pbl --get-loader-path
+
+# behind shim the loader is grub.efi
+echo "the boot loader" > /boot/efi/EFI/opensuse/grub.efi
+run pbl --get-loader-path

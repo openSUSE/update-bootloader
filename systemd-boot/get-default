@@ -1,0 +1,46 @@
+#! /usr/bin/sh
+
+# Settings from /etc/sysconfig/filename are available as environment vars
+# with the name 'SYS__FILENAME__KEY' (filename converted to upper case).
+#
+# Not all files are parsed, current list is:
+#   bootloader, language
+#
+
+# usage: get-default
+#
+# Read the default boot entry.
+#
+# The entry is written into the file passed via 'PBL_RESULT' environment var.
+# Nothing is returned if no default is set.
+
+# include common functions
+. "$PBL_INCLUDE/library"
+
+lib_get_efi_mount_dir
+
+# the EFI variables come first, then loader.conf, then bootctl.
+# A preferred entry is booted before the default one (systemd 260)
+entry=$(lib_efi_var_get LoaderEntryPreferred)
+
+if [ -z "$entry" ] ; then
+  entry=$(lib_efi_var_get LoaderEntryDefault)
+fi
+
+if [ -z "$entry" ] ; then
+  entry=$(lib_loader_conf_get "$efi_mount_dir/loader/loader.conf" preferred)
+fi
+
+if [ -z "$entry" ] ; then
+  entry=$(lib_loader_conf_get "$efi_mount_dir/loader/loader.conf" default)
+fi
+
+if [ -z "$entry" ] ; then
+  entry=$(lib_bootctl_default_entry)
+fi
+
+if [ -n "$entry" ] ; then
+  echo "$entry" >> "$PBL_RESULT"
+fi
+
+exit 0

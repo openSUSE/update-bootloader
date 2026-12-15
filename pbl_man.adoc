@@ -25,6 +25,10 @@ Most notably, not all options make sense for all boot loaders.
 Supported boot loaders have a sub directory in _/usr/lib/bootloader_ containing a shell script for each option.
 To add support for a new boot loader create a new directoy with its name and add scripts for options you need.
 
+The boot loader is _LOADER_TYPE_ in _/etc/sysconfig/bootloader_. If it is
+empty, the boot loader installed in the ESP is used. If none is installed, or
+_LOADER_TYPE="none"_, nothing is done.
+
 == Options
 
 *--install*::
@@ -42,8 +46,30 @@ Set current boot loader to _BOOTLOADER_. +
 Supported values: none, grub2, grub2-bls, grub2-efi, systemd-boot, u-boot. +
 Note that this only changes a config variable. To actually use the new boot loader, run *update-bootloader --install* and *update-bootloader --config*.
 
+*--no-nvram*::
+Read only the configuration files, not the EFI variables, as with
+_UPDATE_NVRAM="no"_ in _/etc/sysconfig/bootloader_. Give it before the options
+it applies to.
+
 *--default* _ENTRY_::
 Set default boot entry to _ENTRY_.
+
+*--get-default*::
+Print the default boot entry.
+
+*--get-timeout*::
+Print the boot menu timeout, in seconds. A hidden menu is 0, and a menu that
+waits forever is -1. Nothing is printed if no timeout is set.
+
+*--needs-update*::
+Compare the boot loader in the EFI System Partition with the one in the system.
+Print *update* if the system one is newer, *newer* if the installed one is
+newer, or *current* if they are the same. A shim change counts too, as shim is
+installed with the boot loader. Nothing is printed if they cannot be compared.
+
+*--get-loader-path*::
+Print the path of the boot loader binary in the EFI System Partition. Behind
+shim, it is the binary that shim starts. Nothing is printed if there is none.
 
 *--add-option* _OPTION_::
 Add _OPTION_ to default boot options.

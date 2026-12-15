@@ -1,0 +1,18 @@
+export TEST_ARCH=x86_64
+run pbl --loader systemd-boot
+
+# nothing installed
+run pbl --get-loader-path
+
+# removable media: EFI/BOOT/BOOT<arch>.EFI
+mkdir -p /boot/efi/EFI/BOOT
+echo "shim" > /boot/efi/EFI/BOOT/BOOTX64.EFI
+run pbl --get-loader-path
+
+mkdir -p /boot/efi/EFI/systemd
+echo "the boot loader" > /boot/efi/EFI/systemd/systemd-bootx64.efi
+run pbl --get-loader-path
+
+# behind shim the loader is grub.efi
+echo "the boot loader" > /boot/efi/EFI/systemd/grub.efi
+run pbl --get-loader-path
